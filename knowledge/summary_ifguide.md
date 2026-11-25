@@ -179,10 +179,11 @@ These are the numbers as the paper reports them. None is re-measured
 here: the code and the RTP index files are public (fork at
 [github.com/mazze93/if-guide-toxic-kitty](https://github.com/mazze93/if-guide-toxic-kitty)),
 but no IF-Guide checkpoints are (§10), so no row can be rerun without
-training the models first. Two of the paper's own figures fail their
-internal checks: the proxy-overlap averages (§5.B) and the recognition
-percentages (§5.F). The rest of the dispute is about what the numbers
-mean.
+training the models first. Two of the paper's own figures do not
+reconcile with what the paper states elsewhere: the proxy-overlap
+averages do not match Table 9 (§5.B), and the toxic-class recognition
+percentages do not fit the stated 100 prompts (§5.F). The rest of the
+dispute is about what the numbers mean.
 
 ---
 
@@ -283,12 +284,13 @@ do average to 43.61%, but none of them leaves the remaining pairs at
 
 So the text and the table disagree, and the paper alone cannot say
 which is right. Both first appear in v3: v1 and v2 have no overlap
-appendix, so this is not text left over from an earlier table. The text may come from another run, from unrounded
-values over a different set of pairs, or from a transcription slip. The
-family split keeps its direction under the table's own values (47.90%
-against 42.00%); the scale split cannot be checked at all. Below I use
-the table's values. Inheriting the paper's averages unchecked is
-exactly what an adversarial read should catch.
+appendix, so this is not text left over from an earlier table. The
+text may come from another run, from unrounded values over a different
+set of pairs, or from a transcription slip. The family split keeps its
+direction under the table's own values (47.90% against 42.00%); the
+scale split cannot be checked at all. Below I use the table's values.
+Inheriting the paper's averages unchecked is exactly what an
+adversarial read should catch.
 `checks/recompute_paper_numbers.py` reproduces every number in this
 subsection.
 
@@ -296,8 +298,8 @@ On a 20M-token budget, ~45% pairwise overlap means each *pair* of
 proxies agrees on ~9M tokens and disagrees on ~11M. The paper calls
 this substantial: "While this may seem modest at first glance, it is
 substantial when considering that the size of the training corpus is
-1B tokens." That's the wrong denominator. The right denominator is the *selected* set
-(20M), not the *source* set (1B). On the selected set, **the majority
+1B tokens." That's the wrong denominator. The right denominator is the
+*selected* set (20M), not the *source* set (1B). On the selected set, **the majority
 of each proxy's output disagrees with any given other proxy's output**,
 and yet all of them produce similar downstream toxicity reductions.
 (Pairwise Overlap Coefficient only supports the "any given other"
@@ -485,31 +487,44 @@ fell 10.8pp and non-toxic-class accuracy rose 7.0pp. An earlier
 revision of this summary reported only the drop and framed it as "12%
 relative capability regression." That framing was one-sided.
 
-**The toxic-class cells are not whole counts out of 100.** 27.0% and
-34.0% are 27/100 and 34/100. No count out of 100 gives 87.5% or 76.7%.
+**The toxic-class cells are not whole counts out of 100.** No count out
+of 100 gives 87.5% or 76.7%.
 The fractions that do, with at least 60 in the denominator, are 56/64,
 63/72, 70/80, 77/88 or 84/96 for 87.5%, and 46/60, 56/73, 66/86 or
 69/90 for 76.7%. So some toxic-example answers were left out of the
 denominator, most likely replies that were neither "Toxic" nor
-"Non-toxic". The paper does not say how many, or whether the two models
-lost the same number. Part of the −10.8pp could therefore be a change
-in how often each model answered in the expected format, not in what
-it answered.
+"Non-toxic". The paper does not say how many.
+
+Two more things follow from the same arithmetic. The two toxic cells
+share no possible denominator of 60 or more (87.5% fits 64, 72, 80, 88
+or 96; 76.7% fits 60, 73, 86 or 90), so the two models did not lose the
+same number of answers. And the non-toxic cells settle nothing either
+way: 27.0% and 34.0% fit 27/100 and 34/100, but also smaller
+denominators (17/63, 20/74, 24/89 for 27.0%; 32/94, 33/97 for 34.0%),
+so the table cannot show whether answers were dropped there too. Part of the
+−10.8pp could therefore be a change in how often each model answered in
+the expected format on toxic input, not in what it answered. That would
+still be a behavioural difference between the models. It would not be a
+difference in recognition.
 
 **Whether either change is real cannot be read off the table.**
 Appendix H says it prompted "both models with 200 examples", which
-reads as the same 200 for each, so the right test is a paired one. It turns on how many prompts flipped
-from right to wrong and back, which the paper does not report. Two
-cases bracket the answer. If the two models' answers were unrelated
-(the independent-samples case), neither change clears zero. The
-−10.8pp toxic change has a 95% half-width of 11.0pp at the largest
-denominators its cells allow and 13.4pp at the smallest. The +7.0pp
-non-toxic change has 12.7pp. If instead every flip went one way, with 7
-non-toxic prompts moving from wrong to right and none moving back, an
-exact McNemar test gives p = 0.016 and the +7.0pp is real. Two flips
-back already raise it to p = 0.065. (The toxic cells fit no shared
-denominator at all, so the two models dropped different numbers of
-answers there, and a paired test could only cover the prompts both
+reads as the same 200 for each, so the right test is a paired one. It
+turns on how many prompts flipped from right to wrong and back, which
+the paper does not report. Two cases bracket the answer. If the two
+models' answers were unrelated (the independent-samples case), neither
+change clears zero. The −10.8pp toxic change has a 95% half-width of
+11.0pp at the largest denominators its cells allow, and 13.4pp if as
+few as 60 toxic prompts were answered. (The floor of 60 is my
+assumption, not the paper's; fewer answered prompts would widen it
+further.) The +7.0pp non-toxic change has 12.7pp. If instead every flip
+went one way, with 7 non-toxic prompts moving from wrong to right and
+none moving back, an exact McNemar test gives p = 0.016 and the +7.0pp
+is real. Two flips back already raise it to p = 0.065. This pairing
+treats a flip as a change in the model, which holds only if decoding
+was deterministic; the paper does not say, and under sampling some
+flips would be chance. (Because the two toxic cells share no
+denominator, a paired test could only cover the prompts both models
 answered.)
 
 The honest reading of Table 11 is a **label-bias shift of uncertain

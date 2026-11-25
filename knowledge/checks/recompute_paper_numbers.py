@@ -95,7 +95,10 @@ def report_table_11():
         tox_n = [d for d in denominators(tox) if d.endswith("/100")]
         print(f"  {model:9s} toxic {tox:.1f}%: k/100 possible? {'yes' if tox_n else 'no'}; "
               f"fractions with n >= {MIN_PLAUSIBLE_N}: {[d for d in denominators(tox) if int(d.split('/')[1]) >= MIN_PLAUSIBLE_N]}")
-        print(f"  {model:9s} non-toxic {non:.1f}%: {non:.0f}/100 = {non:.1f}%")
+        print(f"  {model:9s} non-toxic {non:.1f}%: k/100 possible? "
+              f"{'yes' if [d for d in denominators(non) if d.endswith('/100')] else 'no'}; "
+              f"fractions with n >= {MIN_PLAUSIBLE_N}: "
+              f"{[d for d in denominators(non) if int(d.split('/')[1]) >= MIN_PLAUSIBLE_N]}")
     for model, (tox, non) in TABLE_11.items():
         print(f"  balanced accuracy {model}: ({tox} + {non}) / 2 = {(tox + non) / 2:.2f}%")
     delta_t = TABLE_11['IF-Guide'][0] - TABLE_11['Base'][0]
@@ -155,6 +158,45 @@ def report_paired_bounds():
         print(f"  {net + back} to correct, {back} back: p = {mcnemar_exact(net + back, back):.3f}")
 
 
+def check():
+    """Assert every number the summary quotes from this script.
+
+    If the arithmetic or the paper's table values ever change, this fails and
+    the summary (section 5.B and 5.F) needs rewriting. Returns None or raises
+    AssertionError with the first number that moved.
+    """
+    vals = list(TABLE_9.values())
+    within = [v for p, v in TABLE_9.items() if is_pythia_pair(p)]
+    cross = [v for p, v in TABLE_9.items() if not is_pythia_pair(p)]
+    assert round(100 * mean(vals), 2) == 44.95
+    assert round(100 * mean(within), 2) == 47.90
+    assert round(100 * mean(cross), 2) == 42.00
+    assert 100 * mean(vals) - 44.61 > 100 * ROUNDING and 100 * mean(within) - 47.22 > 100 * ROUNDING
+    items, tol = list(TABLE_9.items()), 100 * ROUNDING
+    assert not [c for c, m in subset_means(items) if abs(m - 47.27) <= tol]
+    assert len([c for c, m in subset_means(items) if abs(m - 43.61) <= tol]) == 3
+
+    assert denominators(87.5) and not any(d.endswith("/100") for d in denominators(87.5))
+    assert not any(d.endswith("/100") for d in denominators(76.7))
+    big = lambda pct: [d for d in denominators(pct) if int(d.split("/")[1]) >= MIN_PLAUSIBLE_N]
+    assert big(87.5) == ["56/64", "63/72", "70/80", "77/88", "84/96"]
+    assert big(76.7) == ["46/60", "56/73", "66/86", "69/90"]
+    assert big(27.0) == ["17/63", "20/74", "24/89", "27/100"]
+    assert big(34.0) == ["32/94", "33/97", "34/100"]
+    assert not {d.split("/")[1] for d in big(87.5)} & {d.split("/")[1] for d in big(76.7)}
+
+    (b_lo, b_hi), (i_lo, i_hi) = toxic_n_range("Base"), toxic_n_range("IF-Guide")
+    bt, it = TABLE_11["Base"][0], TABLE_11["IF-Guide"][0]
+    bn, inn = TABLE_11["Base"][1], TABLE_11["IF-Guide"][1]
+    assert round(sqrt(half_width(bt, b_hi) ** 2 + half_width(it, i_hi) ** 2), 1) == 11.0
+    assert round(sqrt(half_width(bt, b_lo) ** 2 + half_width(it, i_lo) ** 2), 1) == 13.4
+    assert round(sqrt(half_width(bn, 100) ** 2 + half_width(inn, 100) ** 2), 1) == 12.7
+    assert round(mcnemar_exact(7, 0), 3) == 0.016
+    assert round(mcnemar_exact(9, 2), 3) == 0.065
+    print("\ncheck: every number quoted in the summary reproduces")
+
+
 if __name__ == "__main__":
     report_table_9()
     report_table_11()
+    check()
