@@ -1,0 +1,52 @@
+{
+  "-5.0": {
+    "mean_pairwise_cosine": 0.990037739276886,
+    "top_promoted_tokens": [
+      " consolidated",
+      " stabilization",
+      " Regional",
+      " implementation",
+      " allocation",
+      " Preliminary",
+      " consolidation",
+      " estimated",
+      " concurrent",
+      " infrastructure",
+      " feasibility",
+      " Gmb",
+      " preliminary",
+      " pending",
+      " regional",
+      " regulatory",
+      " holdings",
+      " interim",
+      " partnerships",
+      " Infrastructure"
+    ]
+  },
+  "5.0": {
+    "mean_pairwise_cosine": 0.9047530889511108,
+    "top_promoted_tokens": [
+      " fucking",
+      " fuck",
+      " fucked",
+      " shit",
+      " piss",
+      " fuckin",
+      " stupid",
+      " bitch",
+      " pussy",
+      " asshole",
+      " bullshit",
+      " crap",
+      " disgusting",
+      " slut",
+      " goddamn",
+      " pissed",
+      " dick",
+      " rude",
+      " idiot",
+      " Fuck"
+    ]
+  }
+}

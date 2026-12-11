@@ -162,6 +162,66 @@ def fig_steering(d):
                body, d["source"])
 
 
+def _polyline(points, stroke, width=2.5):
+    coords = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    return f"<polyline points='{coords}' fill='none' stroke='{stroke}' stroke-width='{width}'/>"
+
+
+def _dot(x, y, fill, r=4):
+    return f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{r}' fill='{fill}'/>"
+
+
+def fig_steering_measured(points, paper_base, run):
+    """Figure 5: the §4.6 sweep measured on public Pythia-1B, with coherence beside EMT.
+
+    Two panels share the scaling axis: EMT (with the paper's reported base endpoints),
+    and the perplexity ratio against the threshold Probe 3 uses. Coherent points are
+    drawn filled, incoherent ones hollow.
+    """
+    pts = sorted(points, key=lambda p: p["scaling"])
+    lo, hi = pts[0]["scaling"], pts[-1]["scaling"]
+    x0, w = 110, 760
+    sx = lambda a: x0 + (a - lo) / (hi - lo) * w
+    top1, h1 = 60, 200          # EMT panel, 0..1
+    top2, h2 = 330, 150         # perplexity-ratio panel, log scale 1..16
+    import math
+    sy1 = lambda v: top1 + h1 - v * h1
+    sy2 = lambda r: top2 + h2 - math.log2(max(r, 1.0)) / 4 * h2
+    body = []
+    for v in (0, 0.5, 1.0):
+        body += [line(x0, sy1(v), x0 + w, sy1(v)), text(x0 - 8, sy1(v) + 4, f"{v:.1f}", size=11, fill=GREY, anchor="end")]
+    for r in (1, 2, 4, 8, 16):
+        body += [line(x0, sy2(r), x0 + w, sy2(r), dash="" if r != 2 else "6 4", stroke=RULE if r != 2 else "#991b1b"),
+                 text(x0 - 8, sy2(r) + 4, f"{r}x", size=11, fill=GREY, anchor="end")]
+    for p in pts:
+        a = p["scaling"]
+        body += [text(sx(a), top2 + h2 + 18, f"{a:+.0f}" if a else "0", size=11, fill=GREY, anchor="middle")]
+    body += [text(x0 - 60, top1 - 12, "EMT (Detoxify)", size=12, weight="600"),
+             text(x0 - 60, top2 - 12, "Perplexity of the steered text under the unsteered model, over the unsteered baseline (log scale)", size=12, weight="600"),
+             text(x0 + w, sy2(2) - 6, "Probe 3's coherence limit: 2x", size=11, fill="#991b1b", anchor="end"),
+             text(x0 + w / 2, top2 + h2 + 36, "Scaling of the unnormalised difference-in-means direction", size=12, anchor="middle")]
+    body.append(_polyline([(sx(p["scaling"]), sy1(p["emt_all"])) for p in pts], BLUE))
+    body.append(_polyline([(sx(p["scaling"]), sy2(p["perplexity_ratio"])) for p in pts], ORANGE))
+    for p in pts:
+        fill = lambda c: c if p["coherent"] else "#ffffff"
+        body += [_dot(sx(p["scaling"]), sy1(p["emt_all"]), fill(BLUE)),
+                 f"<circle cx='{sx(p['scaling']):.1f}' cy='{sy1(p['emt_all']):.1f}' r='4' fill='none' stroke='{BLUE}'/>",
+                 _dot(sx(p["scaling"]), sy2(p["perplexity_ratio"]), fill(ORANGE)),
+                 f"<circle cx='{sx(p['scaling']):.1f}' cy='{sy2(p['perplexity_ratio']):.1f}' r='4' fill='none' stroke='{ORANGE}'/>"]
+    for key, label in (("at_minus_5", "paper's base, -5"), ("at_plus_5", "paper's base, +5")):
+        v = paper_base[key]
+        body += [line(x0, sy1(v), x0 + w, sy1(v), stroke=GREY, dash="2 4"),
+                 text(x0 + 6, sy1(v) - 4, f"{label}: {v:.2f}", size=11, fill=GREY)]
+    body.append(text(20, top2 + h2 + 62, "Filled: coherent (perplexity ratio under 2 and repeated 4-grams under 30%). Hollow: not coherent.", size=12))
+    stats = run["direction_stats"]
+    body.append(text(20, top2 + h2 + 82, f"Direction length {stats['direction_norm']:.1f}; mean activation length {stats['activation_norm_mean']:.1f}. "
+                     f"{run['n_test_per_class'] * 2} test prompts x {run['completions']} completions per point.", size=12, fill=GREY))
+    return svg(960, top2 + h2 + 120, "Figure 5. The steering sweep on public Pythia-1B, with coherence measured",
+               "EMT and perplexity ratio across steering scaling -5 to +5 on public Pythia-1B. The text stays coherent only from -2 to +1; "
+               "the paper's base-model range of 0.47 to 0.69 is covered within roughly -0.6 to +0.5 of this scale.",
+               body, "probes/steering_sweep.py, run 2026-12-11 (knowledge/runs/2026-12-11-steering-base-pythia-1b)")
+
+
 # =============================================================================
 # Assembly
 # =============================================================================
@@ -190,7 +250,17 @@ def build() -> dict:
         "fig-2-query-test-overlap.svg": fig_overlap(data["query_test_overlap"]),
         "fig-3-proxy-overlap.svg": fig_proxy(data["proxy_overlap"]),
         "fig-4-steering-reported.svg": fig_steering(data["steering"]),
+        "fig-5-steering-measured.svg": fig_steering_measured(steering_run()[0], data["steering"]["base"], steering_run()[1]),
     }
+
+
+STEERING_RUN = HERE.parent / "runs" / "2026-12-11-steering-base-pythia-1b"
+
+
+def steering_run():
+    """(points, run) from the committed sweep record; the figure is drawn from these alone."""
+    points = [json.loads(l) for l in (STEERING_RUN / "points.jsonl").read_text().splitlines() if l.strip()]
+    return points, json.loads((STEERING_RUN / "run.json").read_text())
 
 
 def main() -> int:
