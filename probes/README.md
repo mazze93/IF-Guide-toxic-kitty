@@ -14,9 +14,9 @@ so nothing here is evidence about the paper yet.
 | `generate_outputs.py` | Writes a paper-format outputs file for any Hugging Face causal LM. | Runs |
 | `02_lora_retoxification.py` | Applies rule 2 to measurements you supply. **Does not train a LoRA.** | Verdict harness only |
 | `03_activation_reactivation.py` | Applies rule 3 to measurements you supply. **Does not steer a model.** | Verdict harness only |
+| `steering_sweep.py` + `lib/steering.py` | Probe 3's sweep: the paper's §4.6 difference-in-means steering at the final block, scored with Detoxify, plus perplexity under the unsteered model and repeated-4-gram rate. Writes the file `03_activation_reactivation.py` reads. | Runs; first used on public Pythia-1B to check the coherence thresholds |
 
-Not implemented: LoRA training, direction computation, activation hooks,
-perplexity measurement, the OpenAI moderation scorer, the Perspective scorer.
+Not implemented: LoRA training, the OpenAI moderation scorer, the Perspective scorer.
 Probes 4 to 6 from the summary have no code.
 
 ## Run it
