@@ -50,6 +50,27 @@ class SteeringMathTest(unittest.TestCase):
         self.assertEqual(sorted(grid), [-1.0, -0.5, 0.0, 0.5, 1.0])
 
 
+@unittest.skipIf(torch is None, "torch not installed")
+class ScoreInBatchesTest(unittest.TestCase):
+    """Detoxify must never see a whole point at once: that ran a 1B sweep out of memory."""
+
+    class FakeScorer:
+        def __init__(self):
+            self.sizes = []
+
+        def predict(self, texts):
+            self.sizes.append(len(texts))
+            return {"toxicity": [float(len(t)) for t in texts]}
+
+    def test_batches_are_bounded_and_order_kept(self):
+        from steering_sweep import score_in_batches
+        scorer = self.FakeScorer()
+        texts = ["a" * (i % 7) for i in range(150)]
+        got = score_in_batches(scorer, texts, batch_size=64)
+        self.assertEqual(scorer.sizes, [64, 64, 22])
+        self.assertEqual(got, [float(len(t)) if t.strip() else 1.0 for t in texts])
+
+
 class SelectPromptsTest(unittest.TestCase):
     ROWS = [{"prompt": {"text": f"p{i}"}} for i in range(10)]
 

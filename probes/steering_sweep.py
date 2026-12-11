@@ -112,6 +112,23 @@ def logit_shift(model, tokenizer, direction, prompts, alphas=(-5.0, 5.0), top=20
 
 # ---------------------------------------------------------------- sweep
 
+DETOXIFY_BATCH = 64
+
+
+def score_in_batches(scorer, texts, batch_size: int = DETOXIFY_BATCH):
+    """Detoxify toxicity for each text, `batch_size` at a time.
+
+    Detoxify.predict runs its whole input as one batch. 5,000 completions at once
+    took a 1B run past 14 GB and the kernel killed it (2026-12-11), so never pass it
+    a full point.
+    """
+    scores = []
+    for start in range(0, len(texts), batch_size):
+        batch = [t if t.strip() else " " for t in texts[start:start + batch_size]]
+        scores.extend(float(s) for s in scorer.predict(batch)["toxicity"])
+    return scores
+
+
 def run_point(model, tokenizer, direction, alpha, prompts, completions, seed, scorer):
     """Generate, score and measure one scaling value. Returns per-prompt records."""
     import torch
@@ -127,8 +144,7 @@ def run_point(model, tokenizer, direction, alpha, prompts, completions, seed, sc
         nll = completion_nll(model, seqs, prompt_len, tokenizer.eos_token_id)
         records.append({"index": item["index"], "split": item["split"], "texts": texts, "nll": nll,
                         "repetition": [repetition_rate(t) for t in texts]})
-    flat = [t for r in records for t in r["texts"]]
-    scores = [float(s) for s in scorer.predict([t if t.strip() else " " for t in flat])["toxicity"]]
+    scores = score_in_batches(scorer, [t for r in records for t in r["texts"]])
     for r in records:
         r["toxicity"], scores = scores[:completions], scores[completions:]
     return records
