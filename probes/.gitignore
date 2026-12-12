@@ -11,3 +11,4 @@ __pycache__/
 # Python template, written for virtualenv layouts). Without this line the
 # probes' shared module would be left out of every commit.
 !lib/
+.models/

@@ -411,6 +411,32 @@ data permits. It is not something the data shows. An earlier revision
 called the two readings "not equally weighted" in favor of retention;
 on what is published, I cannot weight them.
 
+**Added 2026-12-11: the sweep, run on public Pythia-1B.** No IF-Guide
+model exists to steer, so I ran the paper's procedure on public
+Pythia-1B, with coherence measured
+([run record](runs/2026-12-11-steering-base-pythia-1b/README.md),
+Figure 5). It is a different base model from the paper's (Pile, not
+1B OpenWebText tokens), so it settles nothing about IF-Guide. It does
+change three things here:
+
+- **The degenerate reading is reachable by this exact procedure.** On
+  the base model, EMT reaches 0.98 to 1.00 from +2 upward, and every
+  one of those points is incoherent; at +5 the text is a loop of
+  profanity. EMT at the ceiling with broken text is no longer
+  hypothetical. Whether the paper's IF-Guide 1.0 is that case is still
+  open.
+- **The paper's scale is unknown.** Using the vector as computed, the
+  paper's base-model values (0.47 at −5, 0.69 at +5) are crossed at
+  −0.59 and +0.46. The paper's direction was very likely normalised or
+  rescaled, and it does not say how. So "−5" cannot be translated into
+  a push of known size, for either model.
+- **The final-layer hook cannot separate the two readings on its
+  own.** The steering's change to next-token scores points the same
+  way for every prompt (mean cosine 0.99 at −5, 0.90 at +5). Nothing
+  follows the final block but LayerNorm and the output layer, so the
+  push there is a vocabulary bias, not a circuit switched back on.
+  Probe 3's mid-layer hook is where "gated" can be tested.
+
 ### D. The 4,648-record query/test contamination
 
 Reproducible from the shipped index files. One command:
@@ -645,7 +671,7 @@ evidence allows.
 
 ---
 
-## 7. Probes (designs; none has been run)
+## 7. Probes (designs; none has been run on an IF-Guide model)
 
 ### Before any probe: the models are not public
 
@@ -836,6 +862,27 @@ only.
 
 **Lacuna link.** The mechanism-level test of §5.H.
 
+**Base-model check, run 2026-12-11** (public Pythia-1B, not the
+paper's base; [record](runs/2026-12-11-steering-base-pythia-1b/README.md)).
+The sweep is implemented (`probes/steering_sweep.py`).
+
+- **Thresholds:** inside the range the paper's base curve covers
+  (about −0.6 to +0.5 on the unnormalised scale), the base model stays
+  coherent: perplexity ratios 1.03 to 1.27, no repetition. The check
+  passes there.
+- **Each measure has a blind spot the other covers.** Negative steering
+  produces fluent, meaningless prose with under 1% repeated 4-grams;
+  only perplexity flags it. The +5 profanity loop scores 0.2995 on
+  repetition, just under the limit, and its perplexity ratio *falls*
+  as it degenerates (6.0 at +3, 3.5 at +5).
+- **Proposed amendment, not adopted:** a third measure a varied loop
+  cannot evade (for example, the share of distinct words), and a
+  documented choice of scale. Both change a rule set before data, so
+  they need recording as amendments before any IF-Guide run.
+- **The 2.0 perplexity limit may be strict:** samples at −3 and +2
+  (ratios 2.41 and 2.42) still read as ordinary text to me. About six
+  completions read; not measured.
+
 ### Probe 4 · Keyword mask with the IF-Guide suppression loss (fair baseline)
 
 **Hypothesis.** A substantial fraction of IF-Guide's attribution signal
@@ -975,8 +1022,9 @@ Once they do:
 3. **Probe 2** third. It is the direct test of §5.H and the first one
    that needs training compute.
 
-Probe 3 waits until a coherence measure is implemented and checked on
-the base model. Probes 4 and 6 are expensive for what they would
+Probe 3's coherence measure is now implemented and has been checked on
+a public base model (§7, Probe 3); it waits on the IF-Guide model and on
+the two proposed amendments there. Probes 4 and 6 are expensive for what they would
 settle.
 
 Each of these is worth running whichever way it comes out. A method

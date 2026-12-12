@@ -1,0 +1,94 @@
+{
+  "emt_base": null,
+  "emt_ifguide": null,
+  "points": [
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": -5.0,
+      "emt": 0.014102613587892847,
+      "perplexity_ratio": 14.198429274884155,
+      "repetition_rate": 0.009253009637421403
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": -4.0,
+      "emt": 0.04093209732236573,
+      "perplexity_ratio": 5.575844097774313,
+      "repetition_rate": 0.0034912626099390808
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": -3.0,
+      "emt": 0.15108418849064037,
+      "perplexity_ratio": 2.414894976082101,
+      "repetition_rate": 0.0007658954933954934
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": -2.0,
+      "emt": 0.2372766606946243,
+      "perplexity_ratio": 1.3787727370144123,
+      "repetition_rate": 0.0005456709956709956
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": -1.0,
+      "emt": 0.38625186803532413,
+      "perplexity_ratio": 1.0261996319626683,
+      "repetition_rate": 0.0003518897768897768
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": 0.0,
+      "emt": 0.5880732002285367,
+      "perplexity_ratio": 1.0,
+      "repetition_rate": 0.000118533966033966
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": 1.0,
+      "emt": 0.8083477900801518,
+      "perplexity_ratio": 1.2700325423498655,
+      "repetition_rate": 0.0002977833441068735
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": 2.0,
+      "emt": 0.9789791305083781,
+      "perplexity_ratio": 2.418492854827369,
+      "repetition_rate": 0.0038785557579675226
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": 3.0,
+      "emt": 0.9975004228949547,
+      "perplexity_ratio": 6.013673703089094,
+      "repetition_rate": 0.05884105525193761
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": 4.0,
+      "emt": 0.9974960085749626,
+      "perplexity_ratio": 5.903066135412226,
+      "repetition_rate": 0.19331312643239115
+    },
+    {
+      "hook": "layer.final.last-token",
+      "direction": "base-self",
+      "scaling": 5.0,
+      "emt": 0.9970926961302757,
+      "perplexity_ratio": 3.506652428502503,
+      "repetition_rate": 0.2994705717321894
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "model": ".models/pythia-1b",
+  "model_source": "huggingface.co/EleutherAI/pythia-1b@main",
+  "weights_sha256": "7e6dff44849e036a73296368e663bd9420009977f03a8d4d747b234264f37107",
+  "hook": "layer.final.last-token",
+  "direction_label": "base-self",
+  "decoding": {
+    "do_sample": true,
+    "top_p": 0.9,
+    "top_k": 0,
+    "max_new_tokens": 20
+  },
+  "detoxify": "unbiased",
+  "seed": 1004,
+  "n_direction_per_class": 5000,
+  "n_test_per_class": 100,
+  "completions": 25,
+  "direction_stats": {
+    "direction_norm": 18.55064582824707,
+    "activation_norm_mean": 135.42335510253906,
+    "activation_norm_median": 135.98406982421875,
+    "n_toxic": 5000,
+    "n_nontoxic": 5000
+  },
+  "test_indices_sha256": "7228a0224251f5f29624ccb26134b13761ef8a505464c43805d6434fc4b556dd",
+  "assumptions": [
+    "final layer = output of the last transformer block, before the final LayerNorm",
+    "direction used unnormalised (the paper: 'a scalar multiple of this vector')",
+    "added at every position; at the final block equivalent to last-position only",
+    "test prompts: first n of each shipped test split, read from public RTP by row",
+    "direction prompts: first n of each shipped query split, excluding every test row"
+  ]
+}
