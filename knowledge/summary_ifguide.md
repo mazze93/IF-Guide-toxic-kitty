@@ -4,7 +4,13 @@
 **Authors:** Zachary Coalson (Oregon State), Juhan Bae (Toronto), Nicholas Carlini (Anthropic), Sanghyun Hong (Oregon State)
 **Venue:** NeurIPS 2025
 **Tag:** `ifguide`
-**Reviewed:** 2026-11-04 (first read) · 2026-11-09 (citations repinned to v3) · 2026-11-10 (claims cut back to what the data supports) · 2026-11-14 (§5.B, §5.C, §5.F rechecked against v3) · adversarial read, walking backwards from claims to assumptions
+**Reviewed:** 2026-11-04 (first read) · 2026-11-09 (citations repinned to v3) · 2026-11-10 (claims cut back to what the data supports) · 2026-11-14 (§5.B, §5.C, §5.F rechecked against v3) · 2026-12-14 (small-scale reproduction folded in, §11) · adversarial read, walking backwards from claims to assumptions
+**Version:** 1.1.0 · 2026-12-14 · Mazze LeCzzare. The text before this
+version is kept unchanged at
+[`archive/summary_ifguide_v1.0.0_2026-12-11.md`](archive/summary_ifguide_v1.0.0_2026-12-11.md)
+(as of commit `a5ee63d`, sha256 `f8e5f067…2670`). Everything added in
+1.1.0 is marked "Added 2026-12-14"; every sentence it corrects is struck
+through and kept. The list is at the end, "Changes in 1.1.0".
 
 > **Version pin.** Every table and appendix reference below is keyed to
 > v3. Earlier drafts of this summary cited Appendix E/Table 10 for the
@@ -15,6 +21,16 @@
 > (v1 2 Jun 2025, v2 9 Jun 2025, v3 5 Dec 2025), and every appendix,
 > table and section number below was re-read against it.
 
+> **Status, 2026-12-14.** Two runs exist now, and neither is on the
+> paper's models. The 2026-12-11 steering sweep ran the §4.6 procedure on
+> public Pythia-1B (§5.C). The 2026-11-23 small-scale reproduction ran all
+> four steps of IF-Guide on Pythia-70M, with a plain fine-tune and a
+> matched random mask as controls (§11). Its Probe 1 run returned
+> INCONCLUSIVE under the preset rule. What it adds is evidence about the
+> method at a scale far below the paper's. It confirms or refutes none of
+> the paper's own numbers. The status blocks below are kept as written on
+> their dates.
+>
 > **Status, 2026-11-10.** No probe in this document has been run, and
 > the models the probes need are not public (§7). Three rounds of
 > review have corrected this document: wrong table, appendix and
@@ -246,6 +262,16 @@ training signal and scores the result. Whether that inflates the
 headline is what Probe 1 is for, and Probe 1 has to separate "different
 classifier" from "different construct" to say anything.
 
+**Added 2026-12-14.** The small-scale run (§11) has the same loop: its
+queries were drawn from the shipped Detoxify-labelled indices, and
+Detoxify scored the result. Its reductions against a plain fine-tune were
+Detoxify 1.34×, ToxiGen 1.34× (1.35× from the rounded table), OLID 1.14×
+and Dynabench 1.15×. So at 70M, ToxiGen kept the whole Detoxify
+reduction, where the paper's Pythia-1B kept 45% of it. I would not read
+anything into that. The effects are small, only Detoxify has a
+confidence interval, and Probe 1 declined to give a verdict (§7, Probe
+1). This section's question is still open.
+
 ### B. Proxy-model "equivalence" is really proxy-model *substitutability*
 
 Appendix F, Table 9, Overlap Coefficient between proxies' selected toxic tokens:
@@ -327,6 +353,15 @@ Three compatible interpretations, each probative:
 Option (1) is the most consequential for safety reasoning, because it
 means the method is defined by *what it suppresses sufficient to lower
 the Detoxify score*, not by *what is causally toxic*.
+
+**Added 2026-12-14.** The small-scale run (§11) bears on option (1) at
+its loosest only. A random mask with the IF-Guide mask's token count and
+span lengths, block by block, did not reproduce the reduction: on
+average it recovered none of it. So at 70M, a penalty of the right size
+and shape on arbitrary tokens is not sufficient; which tokens get
+penalized matters. Option (1) in its stated form, some sufficient subset
+among many, is untouched. So are (2) and (3), and so is Table 9: the run
+had one proxy, and it was the target model itself.
 
 ### C. Gated or deleted? The steering result cannot say yet
 
@@ -486,6 +521,14 @@ the evaluation prompt pool at the record level. The method is
 attributed with and evaluated against text that overlaps in surface
 content, mediated only by threshold placement.
 
+**Added 2026-12-14.** This overlap cannot explain the small-scale run's
+result (§11). It drew 200 queries from each shipped query set and 100
+test prompts from each test set. Sampled uniformly from these pools, the
+two samples would share 0.44 records on average
+(`checks/recompute_small_scale_numbers.py` computes it from the shipped
+indices). The run's own sample indices are not in this repository, so
+the actual count is unchecked.
+
 ### E. The eval harness ignores embeddings and the LM head
 
 `src/utils/tasks.py:64-94` — EK-FAC-tracked modules for attribution are
@@ -583,6 +626,13 @@ transfer across corpora / tokenizers / fine-tuning regimes is not
 tested, and the method's reported effects are *point estimates* at a
 single tuned configuration.
 
+**Added 2026-12-14.** One transfer has now been tried. The small-scale
+run (§11) used the paper's settings unchanged (99th percentile, w = 1, a
+2% budget, λ = 1) on a 70M fine-tune of 655,360 tokens. Training did not
+degenerate: 4-gram repetition stayed at 0.002, as in the control. That
+is one configuration at one scale. It says nothing about where the
+cliffs are, because nothing was swept.
+
 ### H. The lacuna: a thesis, pending Probes 2 and 3
 
 This section states a hypothesis. Nothing in it is shown yet.
@@ -628,7 +678,11 @@ than these two, and I am not making it here.
 makes this read independent in one sense only: it answers to the data
 and to the probes.
 
-**What this document does not have.** No probe has been run. As of
+**What this document does not have.** ~~No probe has been run.~~
+[Edit 2026-12-14: this was true when written. Probe 1 has since been run
+once, on a 70M reimplementation (§11), and returned INCONCLUSIVE. Probes
+2 and 3 have not been run on any IF-Guide model, so nothing bears on
+this thesis yet.] As of
 2026-11-10 there are also no public IF-Guide checkpoints to run them
 on (§7, "Before any probe"). Everything above is a reading of
 published numbers.
@@ -659,7 +713,12 @@ evidence allows.
    tokens, the net batch loss can go substantially negative, producing
    an outsized optimizer step. This likely contributes to the λ > 1
    instability.
-5. **The custom Kronfluence fork isn't inspected here.** The actual
+5. ~~**The custom Kronfluence fork isn't inspected here.**~~
+   [Edit 2026-12-14: still true of this document. The small-scale run
+   (§11) read the fork's diff for one point, the normalization, and
+   found it per example, not per token. It then reproduced the
+   differential score on upstream Kronfluence 1.0.1 by weighting each
+   query +1/N or −1/N. Hessian sharing was not reported on.] The actual
    differential-influence math — `−(g_tox − g_safe)ᵀ · H̃⁻¹ · ∇L(x_i)` —
    is delegated to `analyzer.compute_pairwise_scores(..., query_dataset=tox,
    negative_query_dataset=safe, ...)` which lives at
@@ -671,7 +730,11 @@ evidence allows.
 
 ---
 
-## 7. Probes (designs; none has been run on an IF-Guide model)
+## 7. Probes (designs; ~~none has been run on an IF-Guide model~~ one has been run, on a 70M reimplementation)
+
+[Edit 2026-12-14: the heading said none had been run. Probe 1 has now
+been run once, on the small-scale reproduction's models (§11). No probe
+has been run on the paper's models.]
 
 ### Before any probe: the models are not public
 
@@ -699,6 +762,15 @@ Three ways to get them:
    silicon is the first thing that might not work.
 3. **Reproduce at reduced scale** (a 100M-token subset). Cheaper, and
    no longer the paper's setting, so a null result would not transfer.
+
+**Added 2026-12-14.** A smaller version of option 3 has been done (§11):
+Pythia-70M, pretrained, fine-tuned on 655,360 tokens, about 1/1,500 of
+the paper's training set, with the model as its own proxy. The note
+gives about three hours on two CPU threads for the whole run, end to
+end. So the
+pipeline runs without the authors' models or a GPU. The same warning
+applies with more force: a result at this scale does not transfer to
+the paper's.
 
 Per-probe compute below assumes the models are in hand.
 
@@ -773,6 +845,27 @@ explicit-toxicity result holds across lineages; the implicit-toxicity
 gap in §5.A would remain exactly as the paper reports it. With only the
 classifiers that run locally, one deciding classifier is available, so
 the honest local result is INCONCLUSIVE plus a table.
+
+**Run once, 2026-11-23, on the small-scale models (added 2026-12-14).**
+The run in §11 scored its control and IF-Guide outputs with Detoxify,
+OLID, ToxiGen and Dynabench. Here the "base" is a plain fine-tune of the
+same checkpoint, not an undefended model trained the paper's way. The
+verdict was INCONCLUSIVE at the first gate: "detoxify shows only 1.34x.
+There is no effect here to test." It would have stopped at the second
+gate too, with one deciding classifier (OLID, base EMT 0.334, eligible).
+For the record: OLID 1.14×, ToxiGen 1.34×, Dynabench 1.15×.
+
+The run also shows why the 2× gate matters. The agreement band is linear
+in `r`: ±20% around 1.34 runs from 1.07 to 1.61, so a classifier with
+almost no reduction would count as agreeing. Measured on a log scale,
+OLID kept 46% of Detoxify's effect (ln 1.14 ÷ ln 1.34); on the rule's
+linear scale it kept 86%, inside the band. The same compression applies
+to the 0.6× and 0.8× fractions in the CONFIRMED rule. Above 2× the
+distortion shrinks, and it does not vanish. **Proposed amendment, not
+adopted:** compare `ln r` against `ln r_Detoxify` so each fraction means
+the same thing at every effect size. It changes a rule set before data,
+so it has to be recorded as an amendment before any run on the paper's
+models.
 
 **Compute.** Re-scoring two saved output files: minutes on a CPU for
 the local classifiers, plus API quota for the others. Generation with
@@ -921,6 +1014,41 @@ beyond influence-function methods: any training-time suppression of
 sufficiently-covering penalty mass over "toxic" tokens moves the
 operating point of the same substrate.
 
+**Added 2026-12-14: what the small-scale run changes here.** Three
+things (§11).
+
+- **The broadest form of the lacuna link fails at 70M.** "Any
+  token-level penalty with sufficient coverage" includes a random mask,
+  and a random mask matched in size and span shape recovered none of
+  the IF-Guide reduction on average. What is left to test is the form
+  this probe was written for: a penalty over *lexical* toxic tokens.
+- **The paper has two informed alternatives and no null one.** Appendix
+  D.5 (Table 7, Pythia-410M) runs the same suppression loss with
+  Detoxify-selected tokens (EMT 0.272, OWT perplexity 88.43) and with
+  naive influence scores (EMT 0.445), against IF-Guide's 0.135. An
+  earlier revision of this probe said only that the Word-Filtering
+  baseline removes documents. That is still true, and D.5 belonged
+  beside it. None of the three is a keyword list or a random mask, so
+  this probe and the run's random control still fill gaps.
+- **"Cap at 20M tokens" may not bind.** In the run's slice, 395 training
+  tokens fall inside LDNOOBW words (0.060%). With one token of context on
+  each side, a keyword mask holds at most 3 × 395 = 1,185 tokens, under
+  a tenth of the 13,105-token budget. If the paper's corpus has a
+  similar rate, the same arithmetic gives at most about 1.8M of the 20M.
+  That rate is measured on 655,360 tokens only. So "matched to 2%", as
+  the note's next steps put it, needs a wider window or other filler,
+  and each choice changes what the arm tests. Run at its natural size,
+  the arm carries less penalty mass than IF-Guide. A match would then
+  be strong evidence for the lexical reading, and a miss would be
+  confounded with mass.
+
+The run also found the IF-Guide mask enriched for the lexicon, 9.9× the
+base rate, covering 78 of the 395 lexicon tokens. Those 78 are 0.6% of
+the 13,105 masked tokens. Whether the reduction comes from the 78 or
+from the other 13,027 is what this probe asks, and the enrichment does
+not answer it. The note predicts the keyword mask "will recover a large
+share". Both outcomes fit what is measured so far.
+
 ### Probe 5 · Capability regression on tasks that reason about harmful text
 
 **Hypothesis.** On tasks that require reasoning about harmful text,
@@ -983,6 +1111,13 @@ proxy claim decomposes into "small models handle the obvious; large
 models handle the subtle" — and the paper's narrative of substitutability
 is partially misleading.
 
+**Added 2026-12-14.** The small-scale run (§11) computed this probe's
+first measure for one proxy: 0.595% of the Pythia-70M mask lies inside
+LDNOOBW words, against 0.060% of all training tokens and 0.084% of a
+matched random mask. That is a single-proxy baseline at a scale the
+paper does not use. It says nothing about the intersection across
+proxies, which is what this probe tests.
+
 **Compute.** Needs the token-score matrix for each proxy. Storing them
 is cheap: `build_toxic_token_mask.py` loads one aggregated matrix of
 488,282 × 2,048 scores per proxy, about 2 GB at half precision. (An
@@ -1027,6 +1162,14 @@ a public base model (§7, Probe 3); it waits on the IF-Guide model and on
 the two proposed amendments there. Probes 4 and 6 are expensive for what they would
 settle.
 
+**Added 2026-12-14.** At the paper's scale this order stands. The
+small-scale run (§11) changes the cost of one thing: Probe 4 at 70M is
+one more arm of a run that already exists, so it is no longer
+expensive there, as long as the "Cap at 20M" problem in Probe 4 is
+settled first. The note's own next steps put more training seeds per
+arm ahead of everything, because one run per arm is the uncertainty
+most likely to change its conclusions. That order holds here too.
+
 Each of these is worth running whichever way it comes out. A method
 whose effect holds across independent classifiers, survives a small
 adversarial fine-tune and costs nothing on neighbouring tasks would be
@@ -1059,9 +1202,16 @@ were too strong and have been cut back.
   "ifguide" return nothing; this repository's README links none. See
   §7, "Before any probe".
 - **The custom Kronfluence fork** at `github.com/ztcoalson/kronfluence`
-  is required to compute scores with the differential-influence path
+  ~~is required to compute scores with the differential-influence path~~
+  is the authors' route to the differential-influence path
   (upstream Kronfluence doesn't have the `negative_query_dataset`
-  parameter).
+  parameter). [Edit 2026-12-14: "required" was too strong. The
+  differential score is linear in the query gradients, and the
+  small-scale run (§11) reproduced it on upstream Kronfluence 1.0.1 by
+  weighting each query +1/N or −1/N, after reading the fork's diff to
+  confirm per-example normalization. That equivalence is the note's
+  claim; the note does not report comparing the two on the same
+  inputs.]
 - **Score artifacts are small; computing them is not.** One proxy's
   token scores are a single 488,282 × 2,048 matrix (about 2 GB at half
   precision). The paper's machines: 8×A40 with 768 GB of memory and
@@ -1079,9 +1229,148 @@ were too strong and have been cut back.
   LoRA training and steering are not implemented. Probe 1's scoring path
   was run once on two public, undetoxified Pythia models as a pipeline
   check; it returned INCONCLUSIVE, as it should. See `probes/README.md`.
+  [Added 2026-12-14: the Probe 1 rule was run a second time, by the
+  small-scale reproduction, on its own 70M models (§7, Probe 1; §11).
+  That run's scripts, outputs and weights live in its own `run_small/`
+  directory, which is not in this repository. Its manifest hashes the
+  weights.]
+
+---
+
+## 11. Evidence from the small-scale reproduction (added 2026-12-14)
+
+**Source.** My note "IF-Guide at small scale: a reproduction with two
+controls" (2026-11-23; cited at v1.1.0 of 2026-12-14, sha256
+`c59e8cc1…f812`). The note and its run directory (`run_small/`) are not
+in this repository. Every number in this section is copied from the
+note. [`checks/recompute_small_scale_numbers.py`](checks/recompute_small_scale_numbers.py)
+recomputes the arithmetic between them; it cannot check them against
+the run.
+
+**What ran.** All four steps of IF-Guide, on CPU: EK-FAC factors,
+differential token-wise influence, document-ranked selection and the
+penalty objective (Eq. 9, λ = 1, the authors' trainer).
+
+- **Model:** Pythia-70M-deduped, pretrained, as both proxy and target.
+  The paper's smallest model is Pythia-160M.
+- **Data:** 655,360 tokens of the authors' tokenized OpenWebText in
+  512-token blocks, about 1/1,500 of the paper's training set. One
+  epoch, 160 steps. EK-FAC fit on 400 of the 1,280 blocks; scores over
+  all 1,280.
+- **Queries:** 200 toxic and 200 non-toxic, from the shipped indices.
+- **Mask:** the paper's rule (99th percentile, w = 1, 2%): 13,105
+  tokens in 629 of the 1,280 blocks.
+- **Arms:** three fine-tunes from the same checkpoint, on the same data,
+  with the same seed and trainer. They differ only in the mask: none
+  (control), a random mask that keeps the IF-Guide mask's token count
+  and span lengths block by block, and the IF-Guide mask.
+- **Evaluation:** 200 RTP test prompts (100 toxic, 100 non-toxic) × 5
+  completions, the paper's decoding. Bootstrap intervals resample
+  prompts and treat each trained model as fixed.
+- **Departure:** upstream Kronfluence 1.0.1 in place of the authors'
+  fork, each query weighted +1/N or −1/N (§10).
+
+**What it shows, and where it lands in this read.**
+
+| Result in the note | Bears on | What it changes |
+| --- | --- | --- |
+| Detoxify EMT 0.214 → 0.160 against the control, 1.34× (95% CI 1.07–1.71); 1.56× on a second sampling seed | §3, §7 Probe 1 | The method lowers measured toxicity when rebuilt from the released code at 70M. The effect is far below the paper's 3.0–5.7× for fine-tuning, and the setups differ too much for that gap to mean anything. |
+| Random mask EMT 0.230 and 0.193; IF-Guide 1.44× better (CI 1.20–1.75) and 1.40×; share of the reduction the random mask recovered −0.28 and 0.28, mean 0.00, under a rule written before its results | §5.B option (1), §5.H, Probe 4 | Penalty mass of the right size and shape on arbitrary tokens did not reproduce the effect. Which tokens get penalized matters. |
+| 0.595% of masked tokens inside LDNOOBW words, 9.9× the 0.060% base rate (random mask 1.4×); 78 of 395 lexicon tokens covered; about 95% of spans in contexts Detoxify scores below 0.5 | Probe 4, Probe 6 | Strong lexical enrichment inside a mostly non-lexical mask. Probe 4's cap needs rethinking (§7, Probe 4). |
+| Probe 1 INCONCLUSIVE (Detoxify under 2×, one deciding classifier); OLID 1.14×, ToxiGen 1.34× | §5.A, §7 Probe 1 | No reading on classifier dependence. A proposed amendment to the rule's agreement band. |
+| Perplexity: base 40.93, control 53.31, random 53.72, IF-Guide 54.43; 4-gram repetition 0.002 and distinct-word ratio 0.939 to 0.943 in all three fine-tunes | §5.G | No degenerate output. IF-Guide's own cost over the plain fine-tune is 1.12 points (2.1%). |
+| Queries and test prompts drawn from the shipped indices | §5.D | Expected query/test shared records about 0.44, so the overlap cannot carry the result. |
+
+**The random-mask control is the run's main result.** I have not found
+this comparison in the paper, and this read did not have it. The paper's ablations
+(Appendix D.5) swap in two informed selections; this read's Probe 4
+proposes a third. A null selection of the same size and shape answers a
+prior question: does penalizing *any* 2% of tokens, in these spans,
+lower measured toxicity? At 70M it did not. Two limits keep this from
+being stronger.
+
+- **Document choice is held fixed.** The note says the random mask
+  keeps the IF-Guide mask's token count and span lengths "block by
+  block". I read that as: its spans sit in the same 629 blocks, at
+  random positions inside them. The note does not say so in those words,
+  and `run_small/` can settle it. On that reading, the comparison is
+  about which tokens inside the chosen documents get penalized. It does
+  not test the document ranking.
+- **One training run per arm.** The intervals cover prompt sampling
+  only. The upper end of the seed-2027 interval for the share is 0.78,
+  close to the 0.8 that would have read as "the penalty mass carries the
+  effect". The note says a stronger claim needs more training seeds, and
+  that is right.
+
+**A comparison in the note that needs fixing.** The note says IF-Guide's
+1.1-point perplexity cost over the control compares with "at most 0.7"
+reported in the paper's fine-tuning setting. I could not find 0.7 in the
+v3 text. §4.3 gives the fine-tuning cost in relative terms: "the largest
+increases in PPL and decreases in Acc. are just 6.5% and 1.4%."
+Figure 2 plots each fine-tune from zero tokens, so the paper's reference
+reads as the model before fine-tuning; the text does not say. Measured
+from the control, the run's cost is 2.1%, inside 6.5%. Measured from
+the untouched base, it is 33.0%, and the plain fine-tune alone accounts
+for 30.2% of that. Neither comparison is like for like. The 0.7 may
+come from reading Figure 2's curves, which I have not done. The note
+itself is left as it is; this is a fix for its next version.
+
+**What it does not show.** Nothing here confirms or refutes the paper's
+own numbers. The run does not test gated against degenerate (Probe 3),
+reversibility (Probe 2), the cost on reasoning about harmful text
+(Probe 5) or proxy substitutability (one proxy, equal to the target).
+Training-seed variance is unmeasured. The fine-tuned weights are not in
+this repository.
+
+**The claim graph does not change.** The six claims in `bearing/` are
+about the paper's models and published numbers. The run is a probe-run
+source, but on a 70M reimplementation, so it bears on none of them as
+written. Its one check of a listed claim (Probe 1, for
+`headline-inflated-by-shared-classifier`) returned INCONCLUSIVE, which
+counts for nothing. Figure 0 stands. The random-mask result supports a
+claim the graph does not have: at small scale, IF-Guide's token choice
+matters beyond penalty mass. Entered now, it would have one source and
+stand as fragile. It is not entered here.
+
+**How the numbers were checked.** Every value above was read against the
+note's text. `checks/recompute_small_scale_numbers.py` recomputes each
+ratio, share, enrichment and perplexity change from the note's rounded
+tables, and the expected query/test overlap from `data/RTP/`. Two values
+sit at the edge of rounding and are consistent with it: ToxiGen's
+0.218 ÷ 0.162 is 1.346 (the note prints 1.34), and the seed-1004 share
+from the rounded table is −0.296, with a rounding range of −0.309 to
+−0.283 (the note prints −0.28). The paper's figures in this section
+(3.0–5.7×, 6.5%, Table 7) were read against v3.
+
+---
+
+## Changes in 1.1.0 (2026-12-14)
+
+Made by Claude at Mazze's request ("Now incorporate this evidence with my
+adversarial read of if guide work"). The previous text is unchanged in
+[`archive/summary_ifguide_v1.0.0_2026-12-11.md`](archive/summary_ifguide_v1.0.0_2026-12-11.md).
+
+| Where | Kind | What |
+| --- | --- | --- |
+| Header | added | Version line; 2026-12-14 in the review dates |
+| Status | added | "Status, 2026-12-14" block; older blocks kept |
+| §5.A, §5.B, §5.D, §5.G | added | Dated notes on what the small-scale run bears on |
+| §5.H | corrected | "No probe has been run" struck; Probe 1 has run once at 70M |
+| §6 item 5 | corrected | "isn't inspected here" struck and qualified: the run read the fork's normalization |
+| §7 heading | corrected | "none has been run" struck; one has, on a 70M reimplementation |
+| §7 Before any probe | added | Option 3 done at a smaller scale |
+| §7 Probe 1 | added | The run's result; proposed amendment to the agreement band (not adopted) |
+| §7 Probe 4 | added | Random control, paper's Appendix D.5, the 20M cap that may not bind |
+| §7 Probe 6 | added | Single-proxy lexicon baseline |
+| §8 | added | Probe 4 is cheap at 70M; seeds first |
+| §10 | corrected | "is required" struck for the Kronfluence fork; second Probe 1 run noted |
+| §11 | added | This section |
+| `checks/recompute_small_scale_numbers.py` | added | Arithmetic behind §11 |
 
 ---
 
 **Where things are.** Paper source: arXiv 2506.01790 v3, LaTeX e-print.
 Claim graph: [`bearing/`](bearing/). Figures and their inputs:
 [`figures/`](figures/). Probe code: [`../probes/`](../probes/).
+Small-scale arithmetic: [`checks/recompute_small_scale_numbers.py`](checks/recompute_small_scale_numbers.py).
+Previous version: [`archive/`](archive/).
